@@ -183,10 +183,22 @@ button:
 
 light:
   - platform: livingcolors1
+    id: livingcolors1_light
     name: "LivingColors"
     address: 0x...
     restore_mode: RESTORE_DEFAULT_OFF
+
+sensor:
+  - platform: livingcolors1
+    light_id: livingcolors1_light
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
 ```
+
+The RSSI and LQI sensors show the signal strength and quality of the light's answers. They take the
+name and device of their light, here LivingColors RSSI and LivingColors LQI.
 
 Instead of these LivingColors settings you can include the ones of the devices in this repository.
 The second package adds learning and pairing with the boot button defined above on ESP32, see

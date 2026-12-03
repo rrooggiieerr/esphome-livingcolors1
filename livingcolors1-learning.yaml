@@ -73,6 +73,105 @@ light:
     name: "LivingColors 16"
     restore_mode: RESTORE_DEFAULT_OFF
 
+# Signal of each light's answers, named after the light and hidden with it
+sensor:
+  - platform: livingcolors1
+    light_id: livingcolors1_light_1
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_2
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_3
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_4
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_5
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_6
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_7
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_8
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_9
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_10
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_11
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_12
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_13
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_14
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_15
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+  - platform: livingcolors1
+    light_id: livingcolors1_light_16
+    rssi:
+      disabled_by_default: True
+    lqi:
+      disabled_by_default: True
+
 # Hold the boot button for 3 seconds to pair
 binary_sensor:
   - id: !extend boot_button

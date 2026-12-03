@@ -23,6 +23,10 @@ void LivingColors1Light::dump_config() {
   ESP_LOGCONFIG(TAG, "Living Colors gen 1 light:");
   ESP_LOGCONFIG(TAG, "  Address: 0x%016" PRIX64, this->address_);
   ESP_LOGCONFIG(TAG, "  Send repeats: %d", this->send_repeats_);
+#ifdef USE_SENSOR
+  LOG_SENSOR("  ", "RSSI", this->rssi_sensor_);
+  LOG_SENSOR("  ", "LQI", this->lqi_sensor_);
+#endif
 }
 
 void LivingColors1LightState::dump_config() {
@@ -44,10 +48,18 @@ void LivingColors1Light::setup_state(light::LightState *state) {
         global_preferences->make_preference<uint64_t>(this->address_key_ ^ ADDRESS_PREFERENCE_VERSION, true);
     uint64_t address;
     // 0 is stored when the lamp was unpaired
-    if (this->address_pref_.load(&address) && address != 0)
+    if (this->address_pref_.load(&address) && address != 0) {
       this->set_address(address);
-    else
+    } else {
+      // Hide the light and its sensors
       state->set_internal(true);
+#ifdef USE_SENSOR
+      if (this->rssi_sensor_ != nullptr)
+        this->rssi_sensor_->set_internal(true);
+      if (this->lqi_sensor_ != nullptr)
+        this->lqi_sensor_->set_internal(true);
+#endif
+    }
   }
 }
 
@@ -162,6 +174,19 @@ void LivingColors1Light::write_state(light::LightState *state) {
   data[4] = value;
 
   this->send(data, 5);
+}
+
+bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length, float rssi, uint8_t lqi) {
+#ifdef USE_SENSOR
+  // Signal of the lamp's answers
+  if (this->has_address_ && this->is_response_(address)) {
+    if (this->rssi_sensor_ != nullptr)
+      this->rssi_sensor_->publish_state(rssi);
+    if (this->lqi_sensor_ != nullptr)
+      this->lqi_sensor_->publish_state(lqi);
+  }
+#endif
+  return this->receive(address, data, length);
 }
 
 bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length) {
