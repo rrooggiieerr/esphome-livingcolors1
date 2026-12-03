@@ -44,7 +44,7 @@ static const uint32_t REPEAT_DELAY_MS = 150;
 // Packets with the same command and serial number within this time are repeats of one button press
 static const uint32_t REPEAT_DEDUP_MS = 1000;
 
-class LivingColors1Component : public Component, public cc2500::CC2500Device<0, 3, 14> {
+class LivingColors1Component : public Component, public cc2500::CC2500Device<3, 14> {
  public:
   void setup() override;
 

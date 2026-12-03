@@ -41,6 +41,8 @@ static constexpr cc2500::RegisterSetting REGISTER_SETTINGS[] = {
     {cc2500::REG_AGCCTRL1, 0x00},
     {cc2500::REG_AGCCTRL0, 0xB2},
     {cc2500::REG_FREND1, 0xB6},
+    // Data whitening
+    {cc2500::REG_PKTCTRL0, 0x45},
     // Frequency synthesizer calibration
     {cc2500::REG_FSCAL3, 0xEA},
     {cc2500::REG_FSCAL0, 0x11},
@@ -232,10 +234,8 @@ void LivingColors1Component::store_(uint64_t address) {
 }
 
 void LivingColors1Component::send(uint8_t *data, uint8_t length) {
-  uint8_t data_copy[length];
   data[11] = this->serial_number_++;
-  memcpy(data_copy, data, length);
-  ((CC2500Device *) this)->send(data_copy, length);
+  CC2500Client::send(data, length);
 }
 
 LivingColors1ClientComponent::LivingColors1ClientComponent() {

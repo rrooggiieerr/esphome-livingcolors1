@@ -291,8 +291,7 @@ void LivingColors1CycleLightEffect::apply() {
   if (!this->applied_) {
     ESP_LOGV(TAG, "LivingColors1CycleLightEffect::apply");
 
-    LivingColors1Light *output = (LivingColors1Light *) this->state_->get_output();
-    Command command;
+    auto *output = static_cast<LivingColors1Light *>(this->state_->get_output());
     uint8_t hue, saturation, value;
     float red, green, blue;
     this->state_->current_values_as_rgb(&red, &green, &blue);
@@ -326,7 +325,7 @@ void LivingColors1CycleLightEffect::apply() {
 
 void LivingColors1CycleLightEffect::stop() {
   ESP_LOGV(TAG, "LivingColors1CycleLightEffect::stop");
-  LivingColors1Light *output = (LivingColors1Light *) this->state_->get_output();
+  auto *output = static_cast<LivingColors1Light *>(this->state_->get_output());
   this->applied_ = false;
   // Stopped by unpairing, the lamp no longer listens
   if (!output->has_address())
