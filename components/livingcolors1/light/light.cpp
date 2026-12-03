@@ -283,8 +283,9 @@ void LivingColors1Light::set_external_state_(bool on, float red, float green, fl
     values.set_brightness(brightness);
   }
   // Not while a change from Home Assistant is pending or in transition, its acknowledgement isn't newer
-  if (!this->state_->set_external_state(values))
+  if (!this->state_->set_external_state(values)) {
     ESP_LOGV(TAG, "Light is changing, not taking over the received state");
+  }
 }
 
 void LivingColors1CycleLightEffect::apply() {
