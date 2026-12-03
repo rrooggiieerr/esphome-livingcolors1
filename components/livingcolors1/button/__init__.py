@@ -87,17 +87,14 @@ async def to_code(config):
         var = await button.new_button(pair_config)
         await cg.register_component(var, pair_config)
         await register_livingcolors1_device(var, config)
-        await button.register_button(var, pair_config)
     if learn_config := config.get(CONF_LEARN_ACTION):
         var = await button.new_button(learn_config)
         await cg.register_component(var, learn_config)
         await register_livingcolors1_device(var, config)
-        await button.register_button(var, learn_config)
     if unpair_config := config.get(CONF_UNPAIR_ACTION):
         var = await button.new_button(unpair_config)
         await cg.register_component(var, unpair_config)
         await register_livingcolors1_device(var, config)
-        await button.register_button(var, unpair_config)
     # if test_config := config.get(CONF_TEST_ACTION):
     #     var = await button.new_button(test_config)
     #     await cg.register_component(var, test_config)
