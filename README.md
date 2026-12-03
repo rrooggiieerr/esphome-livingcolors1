@@ -306,6 +306,10 @@ light:
     restore_mode: RESTORE_DEFAULT_OFF
 ```
 
+If the LivingColors remote doesn't reach a light but the ESP does, the ESP repeats the remote's
+command when the light doesn't answer it. Pairing isn't repeated, so a light still only pairs with a
+remote close by.
+
 ## Contribution and appreciation
 
 You can contribute to this component, or show your appreciation, in the following ways.

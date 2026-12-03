@@ -5,6 +5,7 @@
 #include "esphome/components/cc2500/cc2500.h"
 
 #include <cinttypes>
+#include <cstring>
 
 namespace esphome {
 namespace livingcolors1 {
@@ -93,8 +94,10 @@ bool LivingColors1Component::receive(uint8_t *data, uint8_t length, float rssi, 
   uint8_t serial_number = data[11];
   ESP_LOGV(TAG, "serial number: %d", serial_number);
 
-  for (auto device : this->devices_)
+  for (auto device : this->devices_) {
     device->check_acknowledgement(address, command);
+    device->check_remote_command(address, &data[10]);
+  }
 
   // Check if the address is handled by a device
   bool success = false;
@@ -334,6 +337,35 @@ void LivingColors1ClientComponent::next_packet_() {
     this->send_queue_[i - 1] = this->send_queue_[i];
   this->send_queue_length_--;
   this->send_repeat_counter_ = 0;
+}
+
+void LivingColors1ClientComponent::check_remote_command(uint64_t address, const uint8_t *payload) {
+  if (!this->has_address_)
+    return;
+  uint8_t command = payload[0];
+  // The lamp answered, so it heard the remote; a lamp that's already off answers OFF with OFF
+  if (this->repeat_pending_ && this->is_response_(address) &&
+      (command == this->repeat_payload_[0] + 1 || command == this->repeat_payload_[0])) {
+    this->repeat_pending_ = false;
+    this->cancel_timeout("repeat");
+    return;
+  }
+  // Not pairing, unpairing or broadcasts
+  if (!this->is_address_(address) || !expects_acknowledgement(command))
+    return;
+  // The remote's own repeats of a button press already heard
+  if (command == this->repeat_payload_[0] && payload[1] == this->repeat_payload_[1] &&
+      millis() - this->repeat_heard_ < REPEAT_DEDUP_MS)
+    return;
+  memcpy(this->repeat_payload_, payload, sizeof(this->repeat_payload_));
+  this->repeat_heard_ = millis();
+  this->repeat_pending_ = true;
+  this->set_timeout("repeat", REPEAT_DELAY_MS, [this]() {
+    this->repeat_pending_ = false;
+    ESP_LOGD(TAG, "No answer to the remote, repeating command 0x%02X", this->repeat_payload_[0]);
+    // The remote's packet unchanged, with its serial number
+    this->send(this->repeat_payload_, sizeof(this->repeat_payload_));
+  });
 }
 
 void LivingColors1ClientComponent::check_acknowledgement(uint64_t address, Command command) {

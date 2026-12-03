@@ -39,6 +39,11 @@ static const uint32_t LEARNING_TIMEOUT_MS = 30000;
 // Remote commands awaiting a lamp's answer while learning, a remote has up to 8 lamps
 static const uint8_t MAX_LEARN_CANDIDATES = 8;
 
+// How long the lamp gets to answer a remote's command, during the remote's own repeats, before the ESP repeats it
+static const uint32_t REPEAT_DELAY_MS = 150;
+// Packets with the same command and serial number within this time are repeats of one button press
+static const uint32_t REPEAT_DEDUP_MS = 1000;
+
 class LivingColors1Component : public Component, public cc2500::CC2500Device<0, 3, 14> {
  public:
   void setup() override;
@@ -99,6 +104,8 @@ class LivingColors1ClientComponent : public Component {
   /// Send an unpairing request to this device's lamp, if it's paired with this remote ID
   virtual void unpair(uint32_t remote_id) {}
   void set_send_repeats(uint16_t n_times) { this->send_repeats_ = n_times; }
+  /// Repeat a remote's command for this device's lamp when the lamp doesn't answer it
+  void check_remote_command(uint64_t address, const uint8_t *payload);
   /// Send a command; it replaces pending commands unless append is set
   void send(uint8_t *data, uint8_t length, bool append = false) { this->send_(this->address_, data, length, append); }
   /// Stop repeating the current command when this is its acknowledgement
@@ -115,6 +122,10 @@ class LivingColors1ClientComponent : public Component {
   uint16_t send_repeats_ = 7;
   uint16_t send_repeat_counter_ = 0;
   uint32_t last_send_ = 0;
+  // Last remote command for this lamp (command, serial number, hue, saturation, value) and when it was heard
+  uint8_t repeat_payload_[5]{};
+  uint32_t repeat_heard_ = 0;
+  bool repeat_pending_ = false;
   // Packets being repeated, the first one is sent; kept as members as the repeats are sent from loop()
   struct SendPacket {
     uint8_t data[32];
