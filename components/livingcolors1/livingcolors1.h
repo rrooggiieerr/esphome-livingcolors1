@@ -45,6 +45,7 @@ class LivingColors1Component : public Component, public cc2500::CC2500Device<0, 
 
   //	void dump_config() override;
   bool receive(uint8_t *data, uint8_t length, float rssi, uint8_t lqi) override;
+  std::span<const cc2500::RegisterSetting> get_register_settings() const override;
 
   void add_device(LivingColors1ClientComponent *device) { this->devices_.push_back(device); }
   void send(uint8_t *data, uint8_t length);

@@ -17,6 +17,38 @@ static bool expects_acknowledgement(uint8_t command) {
          command == (uint8_t) Command::CYCLE;
 }
 
+// Radio configuration of the LivingColors remote: 2433 MHz, 250 kBaud MSK. Values as written by George
+// Mathijssen's LivingColors library, apparently taken from the original remote.
+static constexpr cc2500::RegisterSetting REGISTER_SETTINGS[] = {
+    // Frequency synthesizer and frequency
+    {cc2500::REG_FSCTRL1, 0x09},
+    {cc2500::REG_FSCTRL0, 0x00},
+    {cc2500::REG_FREQ2, 0x5D},
+    {cc2500::REG_FREQ1, 0x93},
+    {cc2500::REG_FREQ0, 0xB1},
+    // Modem: data rate, MSK, channel spacing
+    {cc2500::REG_MDMCFG4, 0x2D},
+    {cc2500::REG_MDMCFG3, 0x3B},
+    {cc2500::REG_MDMCFG2, 0x73},
+    {cc2500::REG_MDMCFG1, 0x22},
+    {cc2500::REG_MDMCFG0, 0xF8},
+    {cc2500::REG_DEVIATN, 0x00},  // MSK phase transition
+    // Receiver
+    {cc2500::REG_FOCCFG, 0x1D},
+    {cc2500::REG_BSCFG, 0x1C},
+    {cc2500::REG_AGCCTRL2, 0xC7},
+    {cc2500::REG_AGCCTRL1, 0x00},
+    {cc2500::REG_AGCCTRL0, 0xB2},
+    {cc2500::REG_FREND1, 0xB6},
+    // Frequency synthesizer calibration
+    {cc2500::REG_FSCAL3, 0xEA},
+    {cc2500::REG_FSCAL0, 0x11},
+};
+
+std::span<const cc2500::RegisterSetting> LivingColors1Component::get_register_settings() const {
+  return REGISTER_SETTINGS;
+}
+
 void LivingColors1Component::setup() {
   ESP_LOGCONFIG(TAG, "Setting up Living Colors 1st generation component...");
 
