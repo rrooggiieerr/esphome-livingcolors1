@@ -233,10 +233,7 @@ void LivingColors1Component::store_(uint64_t address) {
   ESP_LOGW(TAG, "No light without address to store 0x%016" PRIX64, address);
 }
 
-void LivingColors1Component::send(uint8_t *data, uint8_t length) {
-  data[11] = this->serial_number_++;
-  CC2500Client::send(data, length);
-}
+void LivingColors1Component::send(uint8_t *data, uint8_t length) { CC2500Client::send(data, length); }
 
 LivingColors1ClientComponent::LivingColors1ClientComponent() {
   // 12 lowercase hex characters, no separators
@@ -264,7 +261,8 @@ void LivingColors1ClientComponent::set_parent(LivingColors1Component *parent) {
   this->parent_->add_device(this);
 }
 
-void LivingColors1ClientComponent::send_(uint64_t address, uint8_t *data, uint8_t length, bool append) {
+void LivingColors1ClientComponent::send_(uint64_t address, const uint8_t *data, uint8_t length, bool append,
+                                         bool new_serial) {
   uint8_t length_ = 10 + length;
   if (length_ > sizeof(SendPacket::data)) {
     ESP_LOGE(TAG, "Packet too long (%u bytes), not sending", length_);
@@ -299,6 +297,8 @@ void LivingColors1ClientComponent::send_(uint64_t address, uint8_t *data, uint8_
   // Command
   for (int j = 0; j < length; j++)
     data_[10 + j] = data[j];
+  if (new_serial && length > 1)
+    data_[11] = this->parent_->next_serial_number();
 
   packet.length = length_;
   this->send_queue_length_++;
@@ -364,7 +364,7 @@ void LivingColors1ClientComponent::check_remote_command(uint64_t address, const 
     this->repeat_pending_ = false;
     ESP_LOGD(TAG, "No answer to the remote, repeating command 0x%02X", this->repeat_payload_[0]);
     // The remote's packet unchanged, with its serial number
-    this->send(this->repeat_payload_, sizeof(this->repeat_payload_));
+    this->send_(this->address_, this->repeat_payload_, sizeof(this->repeat_payload_), false, false);
   });
 }
 

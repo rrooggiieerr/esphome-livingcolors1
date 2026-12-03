@@ -54,6 +54,8 @@ class LivingColors1Component : public Component, public cc2500::CC2500Device<3, 
 
   void add_device(LivingColors1ClientComponent *device) { this->devices_.push_back(device); }
   void send(uint8_t *data, uint8_t length);
+  /// Serial number of the next command; a command's repeats share it
+  uint8_t next_serial_number() { return this->serial_number_++; }
   /// Store the next pairing response for this remote ID in a light without address
   void start_pairing(uint32_t remote_id);
   /// Store lamps answering a remote's commands in lights without address
@@ -134,7 +136,8 @@ class LivingColors1ClientComponent : public Component {
   SendPacket send_queue_[SEND_QUEUE_SIZE];
   uint8_t send_queue_length_ = 0;
 
-  void send_(uint64_t address, uint8_t *data, uint8_t length, bool append = false);
+  /// Queue a command, with a new serial number unless it's a remote's command being repeated
+  void send_(uint64_t address, const uint8_t *data, uint8_t length, bool append = false, bool new_serial = true);
   void send_();
   void next_packet_();
   uint64_t swapped_address_() { return swap_address(this->address_); }
