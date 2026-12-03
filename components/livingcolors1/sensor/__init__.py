@@ -4,6 +4,7 @@ import esphome.config_validation as cv
 from esphome.const import (
     CONF_SENSOR_ID as CONF_SENSOR_ID,
     CONF_SIGNAL_STRENGTH as CONF_SIGNAL_STRENGTH,
+    DEVICE_CLASS_SIGNAL_STRENGTH,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
     UNIT_DECIBEL_MILLIWATT,
@@ -34,6 +35,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_RSSI_VALUE): sensor.sensor_schema(
                 LivingColors1RSSISensor,
                 unit_of_measurement=UNIT_DECIBEL_MILLIWATT,
+                device_class=DEVICE_CLASS_SIGNAL_STRENGTH,
                 state_class=STATE_CLASS_MEASUREMENT,
                 entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
                 accuracy_decimals=1,
