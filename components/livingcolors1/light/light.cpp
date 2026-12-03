@@ -225,6 +225,10 @@ bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length
   ESP_LOGD(TAG, "Received command 0x%02X for address 0x%016" PRIX64 " HSV: 0x%02X 0x%02X 0x%02X", (uint8_t) command,
            this->address_, hue, saturation, value);
 
+  // A remote's command may not have reached the lamp, its answer shows what the lamp did
+  if (this->is_address_(address))
+    return true;
+
   int _hue = int(round(float(hue) / (255.0 / 360.0)));
   float _saturation = float(saturation) / 255;
   float _value = float(value) / 255;
@@ -232,10 +236,11 @@ bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length
   float red, green, blue;
   hsv_to_rgb(_hue, _saturation, 1.0f, red, green, blue);
 
+  // A lamp that's already off answers OFF with OFF
   if (command == Command::OFF || command == Command::ACK_OFF) {
     this->set_external_state_(false, red, green, blue, _value);
     return true;
-  } else if (command == Command::CYCLE || command == Command::ACK_CYCLE || command == Command::CYCLE_SYNC) {
+  } else if (command == Command::ACK_CYCLE || command == Command::CYCLE_SYNC) {
     // Repeated CYCLE_SYNCs while cycling change nothing
     if (this->state_->get_effect_name() == "Color Cycle")
       return true;
@@ -252,13 +257,13 @@ bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length
   } else if (this->state_->get_effect_name() == "Color Cycle") {
     ESP_LOGD(TAG, "Light is color cycling, can't set color");
     return true;
-  } else if (command == Command::ON || command == Command::ACK_ON) {
+  } else if (command == Command::ACK_ON) {
     this->set_external_state_(true, red, green, blue, _value);
     return true;
   } else if (!this->state_->current_values.is_on()) {
     ESP_LOGD(TAG, "Light is off, can't set color");
     return true;
-  } else if (command == Command::HSV || command == Command::ACK_HSV) {
+  } else if (command == Command::ACK_HSV) {
     this->set_external_state_(true, red, green, blue, _value);
     return true;
   }
