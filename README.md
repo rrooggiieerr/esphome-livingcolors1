@@ -170,8 +170,6 @@ cc2500:
 LivingColors settings
 
 ```
-livingcolors1:
-
 button:
   - platform: livingcolors1
     pair:
@@ -199,6 +197,9 @@ sensor:
 
 The RSSI and LQI sensors show the signal strength and quality of the light's answers. They take the
 name and device of their light, here LivingColors RSSI and LivingColors LQI.
+
+A `livingcolors1:` block is not needed, it's created automatically. Add one only to choose a CC2500
+with `cc2500_id` when you have more than one.
 
 Instead of these LivingColors settings you can include the ones of the devices in this repository.
 The second package adds learning and pairing with the boot button defined above on ESP32, see

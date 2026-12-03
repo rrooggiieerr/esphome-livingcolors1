@@ -13,6 +13,8 @@ from .. import (
 )
 
 DEPENDENCIES = ["livingcolors1"]
+# Creates the hub when the YAML has no livingcolors1: block
+AUTO_LOAD = ["livingcolors1"]
 CODEOWNERS = ["@rrooggiieerr"]
 
 LivingColors1Light = livingcolors1_ns.class_(
