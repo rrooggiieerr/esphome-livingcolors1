@@ -49,16 +49,7 @@ std::span<const cc2500::RegisterSetting> LivingColors1Component::get_register_se
   return REGISTER_SETTINGS;
 }
 
-void LivingColors1Component::setup() {
-  ESP_LOGCONFIG(TAG, "Setting up Living Colors 1st generation component...");
-
-  uint8_t data[15];
-  memset(data, 0, sizeof(data));
-  data[0] = 0x0E;
-  data[9] = 0x11;
-
-  ((CC2500Device *) this)->send(data, 15);
-}
+void LivingColors1Component::setup() { ESP_LOGCONFIG(TAG, "Setting up Living Colors 1st generation component..."); }
 
 bool LivingColors1Component::receive(uint8_t *data, uint8_t length, float rssi, uint8_t lqi) {
   ESP_LOGV(TAG, "LivingColors1Component::receive");
