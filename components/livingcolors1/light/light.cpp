@@ -125,11 +125,6 @@ void LivingColors1Light::forget_address_() {
 void LivingColors1Light::write_state(light::LightState *state) {
   if (!this->has_address_)
     return;
-  if (this->receive_ == true) {
-    ESP_LOGV(TAG, "Receive mode, don't write state to light");
-    this->receive_ = false;
-    return;
-  }
   // The Color Cycle effect sends ON and CYCLE itself; sending ON here would replace the queued CYCLE
   if (state->get_effect_name() == "Color Cycle") {
     ESP_LOGV(TAG, "Color cycling, don't write state to light");
@@ -233,26 +228,18 @@ bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length
   int _hue = int(round(float(hue) / (255.0 / 360.0)));
   float _saturation = float(saturation) / 255;
   float _value = float(value) / 255;
+  // The colour at full brightness, the value is the brightness
   float red, green, blue;
-  hsv_to_rgb(_hue, _saturation, _value, red, green, blue);
+  hsv_to_rgb(_hue, _saturation, 1.0f, red, green, blue);
 
   if (command == Command::OFF || command == Command::ACK_OFF) {
-    this->receive_ = true;
-    if (this->state_->get_effect_name() == "Color Cycle") {
-      auto call = this->state_->make_call();
-      call.set_effect("none");
-      call.set_save(false);
-
-      call.perform();
-    }
-
-    auto call = this->state_->turn_off();
-
-    call.perform();
+    this->set_external_state_(false, red, green, blue, _value);
     return true;
   } else if (command == Command::CYCLE || command == Command::ACK_CYCLE || command == Command::CYCLE_SYNC) {
-    this->receive_ = true;
-
+    // Repeated CYCLE_SYNCs while cycling change nothing
+    if (this->state_->get_effect_name() == "Color Cycle")
+      return true;
+    // write_state() doesn't write while the effect runs
     auto call = this->state_->make_call();
     call.set_state(true);
     call.set_rgb(red, green, blue);
@@ -266,34 +253,33 @@ bool LivingColors1Light::receive(uint64_t address, uint8_t *data, uint8_t length
     ESP_LOGD(TAG, "Light is color cycling, can't set color");
     return true;
   } else if (command == Command::ON || command == Command::ACK_ON) {
-    this->receive_ = true;
-
-    auto call = this->state_->turn_on();
-    call.set_rgb(red, green, blue);
-    call.set_brightness(_value);
-    if (command == Command::ON)
-      call.set_effect("none");
-
-    call.perform();
+    this->set_external_state_(true, red, green, blue, _value);
     return true;
   } else if (!this->state_->current_values.is_on()) {
     ESP_LOGD(TAG, "Light is off, can't set color");
     return true;
   } else if (command == Command::HSV || command == Command::ACK_HSV) {
-    this->receive_ = true;
-
-    auto call = this->state_->make_call();
-    call.set_state(true);
-    call.set_rgb(red, green, blue);
-    call.set_brightness(_value);
-    call.set_effect("none");
-
-    call.perform();
+    this->set_external_state_(true, red, green, blue, _value);
     return true;
   }
 
   ESP_LOGE(TAG, "Received unknown command 0x%02X", (uint8_t) command);
   return false;
+}
+
+void LivingColors1Light::set_external_state_(bool on, float red, float green, float blue, float brightness) {
+  // Published without writing it back to the lamp; this also stops a running effect
+  auto values = this->state_->remote_values;
+  values.set_state(on);
+  if (on) {
+    values.set_red(red);
+    values.set_green(green);
+    values.set_blue(blue);
+    values.set_brightness(brightness);
+  }
+  // Not while a change from Home Assistant is pending or in transition, its acknowledgement isn't newer
+  if (!this->state_->set_external_state(values))
+    ESP_LOGV(TAG, "Light is changing, not taking over the received state");
 }
 
 void LivingColors1CycleLightEffect::apply() {

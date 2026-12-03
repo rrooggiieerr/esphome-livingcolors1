@@ -42,7 +42,6 @@ class LivingColors1Light : public LivingColors1ClientComponent, public light::Li
 
  protected:
   light::LightState *state_{nullptr};
-  bool receive_ = false;
   // Set for a light without address in the YAML, it uses the address stored when pairing
   bool pairable_ = false;
   // Hash of the light's id, so the light can be renamed without losing its address
@@ -55,6 +54,7 @@ class LivingColors1Light : public LivingColors1ClientComponent, public light::Li
 #endif
 
   void forget_address_();
+  void set_external_state_(bool on, float red, float green, float blue, float brightness);
 };
 
 /// Leaves lights without address out of the config log, they are hidden
