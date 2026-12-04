@@ -72,7 +72,7 @@ The data needed to control the LivingColors LED light consists of a 14 byte pack
 - 4 byte remote address
 - 1 byte fixed value, always 0x11
 - 1 byte command
-- 1 byte serial number, increases by 1 on every transmit
+- 1 byte sequence number, increases by 1 on every transmitted packet; the light's answer copies it
 - 3 byte HSV color data
 
 ## ESPHome example configuration

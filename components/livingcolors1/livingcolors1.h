@@ -41,7 +41,8 @@ static const uint8_t MAX_LEARN_CANDIDATES = 8;
 
 // How long the lamp gets to answer a remote's command, during the remote's own repeats, before the ESP repeats it
 static const uint32_t REPEAT_DELAY_MS = 150;
-// Packets with the same command and serial number within this time are repeats of one button press
+// Remote packets with the same command and colour within this time are one button press; the remote sends up to
+// 4 per lamp, each with a new sequence number
 static const uint32_t REPEAT_DEDUP_MS = 1000;
 
 class LivingColors1Component : public Component, public cc2500::CC2500Device<3, 14> {
@@ -54,8 +55,8 @@ class LivingColors1Component : public Component, public cc2500::CC2500Device<3, 
 
   void add_device(LivingColors1ClientComponent *device) { this->devices_.push_back(device); }
   void send(uint8_t *data, uint8_t length);
-  /// Serial number of the next command; a command's repeats share it
-  uint8_t next_serial_number() { return this->serial_number_++; }
+  /// Sequence number of the next command; a command's repeats share it, so the lamp's answer can be matched to it
+  uint8_t next_sequence_number() { return this->sequence_number_++; }
   /// Store the next pairing response for this remote ID in a light without address
   void start_pairing(uint32_t remote_id);
   /// Store lamps answering a remote's commands in lights without address
@@ -69,7 +70,7 @@ class LivingColors1Component : public Component, public cc2500::CC2500Device<3, 
   std::vector<LivingColors1ClientComponent *> devices_;
   std::vector<uint64_t> detected_addresses_;
 
-  uint8_t serial_number_ = 0;
+  uint8_t sequence_number_ = 0;
   bool pairing_ = false;
   uint32_t pairing_remote_id_ = 0;
   bool learning_ = false;
@@ -111,7 +112,7 @@ class LivingColors1ClientComponent : public Component {
   /// Send a command; it replaces pending commands unless append is set
   void send(uint8_t *data, uint8_t length, bool append = false) { this->send_(this->address_, data, length, append); }
   /// Stop repeating the current command when this is its acknowledgement
-  void check_acknowledgement(uint64_t address, Command command);
+  void check_acknowledgement(uint64_t address, Command command, uint8_t sequence_number);
   virtual bool receive(uint64_t address, uint8_t *data, uint8_t length, float rssi, uint8_t lqi) {
     return this->receive(address, data, length);
   }
@@ -124,7 +125,7 @@ class LivingColors1ClientComponent : public Component {
   uint16_t send_repeats_ = 7;
   uint16_t send_repeat_counter_ = 0;
   uint32_t last_send_ = 0;
-  // Last remote command for this lamp (command, serial number, hue, saturation, value) and when it was heard
+  // Last remote command for this lamp (command, sequence number, hue, saturation, value) and when it was first heard
   uint8_t repeat_payload_[5]{};
   uint32_t repeat_heard_ = 0;
   bool repeat_pending_ = false;
@@ -136,8 +137,8 @@ class LivingColors1ClientComponent : public Component {
   SendPacket send_queue_[SEND_QUEUE_SIZE];
   uint8_t send_queue_length_ = 0;
 
-  /// Queue a command, with a new serial number unless it's a remote's command being repeated
-  void send_(uint64_t address, const uint8_t *data, uint8_t length, bool append = false, bool new_serial = true);
+  /// Queue a command with a new sequence number
+  void send_(uint64_t address, const uint8_t *data, uint8_t length, bool append = false);
   void send_();
   void next_packet_();
   uint64_t swapped_address_() { return swap_address(this->address_); }

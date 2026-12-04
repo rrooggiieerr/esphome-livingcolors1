@@ -92,12 +92,12 @@ bool LivingColors1Component::receive(uint8_t *data, uint8_t length, float rssi, 
   // Command
   Command command = (Command) data[10];
 
-  // Serial number
-  uint8_t serial_number = data[11];
-  ESP_LOGV(TAG, "serial number: %d", serial_number);
+  // Sequence number, increased on every packet a remote sends; the lamp's answer copies it
+  uint8_t sequence_number = data[11];
+  ESP_LOGV(TAG, "sequence number: %u", sequence_number);
 
   for (auto device : this->devices_) {
-    device->check_acknowledgement(address, command);
+    device->check_acknowledgement(address, command, sequence_number);
     device->check_remote_command(address, &data[10]);
   }
 
@@ -261,8 +261,7 @@ void LivingColors1ClientComponent::set_parent(LivingColors1Component *parent) {
   this->parent_->add_device(this);
 }
 
-void LivingColors1ClientComponent::send_(uint64_t address, const uint8_t *data, uint8_t length, bool append,
-                                         bool new_serial) {
+void LivingColors1ClientComponent::send_(uint64_t address, const uint8_t *data, uint8_t length, bool append) {
   uint8_t length_ = 10 + length;
   if (length_ > sizeof(SendPacket::data)) {
     ESP_LOGE(TAG, "Packet too long (%u bytes), not sending", length_);
@@ -297,8 +296,8 @@ void LivingColors1ClientComponent::send_(uint64_t address, const uint8_t *data, 
   // Command
   for (int j = 0; j < length; j++)
     data_[10 + j] = data[j];
-  if (new_serial && length > 1)
-    data_[11] = this->parent_->next_serial_number();
+  if (length > 1)
+    data_[11] = this->parent_->next_sequence_number();
 
   packet.length = length_;
   this->send_queue_length_++;
@@ -343,8 +342,10 @@ void LivingColors1ClientComponent::check_remote_command(uint64_t address, const 
   if (!this->has_address_)
     return;
   uint8_t command = payload[0];
-  // The lamp answered, so it heard the remote; a lamp that's already off answers OFF with OFF
-  if (this->repeat_pending_ && this->is_response_(address) &&
+  // The same command and colour, so the same button press; a lamp that's already off answers OFF with OFF
+  bool same_colour = memcmp(&payload[2], &this->repeat_payload_[2], 3) == 0;
+  // The lamp answered, so it heard the remote
+  if (this->repeat_pending_ && this->is_response_(address) && same_colour &&
       (command == this->repeat_payload_[0] + 1 || command == this->repeat_payload_[0])) {
     this->repeat_pending_ = false;
     this->cancel_timeout("repeat");
@@ -353,9 +354,8 @@ void LivingColors1ClientComponent::check_remote_command(uint64_t address, const 
   // Not pairing, unpairing or broadcasts
   if (!this->is_address_(address) || !expects_acknowledgement(command))
     return;
-  // The remote's own repeats of a button press already heard
-  if (command == this->repeat_payload_[0] && payload[1] == this->repeat_payload_[1] &&
-      millis() - this->repeat_heard_ < REPEAT_DEDUP_MS)
+  // Further packets of a button press already heard, answered or not
+  if (command == this->repeat_payload_[0] && same_colour && millis() - this->repeat_heard_ < REPEAT_DEDUP_MS)
     return;
   memcpy(this->repeat_payload_, payload, sizeof(this->repeat_payload_));
   this->repeat_heard_ = millis();
@@ -363,12 +363,11 @@ void LivingColors1ClientComponent::check_remote_command(uint64_t address, const 
   this->set_timeout("repeat", REPEAT_DELAY_MS, [this]() {
     this->repeat_pending_ = false;
     ESP_LOGD(TAG, "No answer to the remote, repeating command 0x%02X", this->repeat_payload_[0]);
-    // The remote's packet unchanged, with its serial number
-    this->send_(this->address_, this->repeat_payload_, sizeof(this->repeat_payload_), false, false);
+    this->send(this->repeat_payload_, sizeof(this->repeat_payload_));
   });
 }
 
-void LivingColors1ClientComponent::check_acknowledgement(uint64_t address, Command command) {
+void LivingColors1ClientComponent::check_acknowledgement(uint64_t address, Command command, uint8_t sequence_number) {
   if (this->send_queue_length_ == 0 || this->send_repeat_counter_ == 0)
     return;
   const uint8_t *data = this->send_queue_[0].data;
@@ -382,7 +381,8 @@ void LivingColors1ClientComponent::check_acknowledgement(uint64_t address, Comma
   uint64_t sent_address = 0;
   for (int i = 1; i <= 8; i++)
     sent_address = (sent_address << 8) | data[i];
-  if (address != swap_address(sent_address))
+  // The answer copies the sequence number, so an answer to an earlier command or to the remote doesn't count
+  if (address != swap_address(sent_address) || sequence_number != data[11])
     return;
   ESP_LOGD(TAG, "Acknowledged after %u sends", this->send_repeat_counter_);
   this->next_packet_();
