@@ -60,6 +60,8 @@ CONFIG_SCHEMA = cv.All(_light_schema, _validate_id)
 
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_LIGHT_ID])
+    # The Color Cycle effect is added in C++; since 2026.12 effects are only compiled in when a light has any
+    cg.add_define("USE_LIGHT_EFFECTS")
     await cg.register_component(var, config)
     await register_livingcolors1_device(var, config)
     if CONF_ADDRESS not in config:
