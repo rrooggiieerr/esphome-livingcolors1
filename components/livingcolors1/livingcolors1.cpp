@@ -323,9 +323,10 @@ void LivingColors1ClientComponent::send_() {
 
   if (this->send_repeat_counter_ >= this->send_repeats_) {
     uint8_t command = this->send_queue_[0].data[10];
-    if (expects_acknowledgement(command))
+    if (expects_acknowledgement(command)) {
       ESP_LOGW(TAG, "No acknowledgement for command 0x%02X", command);
-    else
+      this->record_command_(false, false);
+    } else
       ESP_LOGD(TAG, "Finished sending...");
     this->next_packet_();
   }
@@ -336,6 +337,29 @@ void LivingColors1ClientComponent::next_packet_() {
     this->send_queue_[i - 1] = this->send_queue_[i];
   this->send_queue_length_--;
   this->send_repeat_counter_ = 0;
+}
+
+void LivingColors1ClientComponent::record_command_(bool acknowledged, bool first_attempt) {
+  auto &history = this->history_;
+  uint8_t index = history.next / 8;
+  uint8_t mask = 1 << (history.next % 8);
+  // A full history drops its oldest command, which is the one overwritten
+  bool full = history.length == COMMAND_HISTORY;
+  if (!full)
+    history.length++;
+  auto record = [&](uint8_t *bits, uint8_t &count, bool value) {
+    if (full && (bits[index] & mask))
+      count--;
+    if (value) {
+      bits[index] |= mask;
+      count++;
+    } else {
+      bits[index] &= ~mask;
+    }
+  };
+  record(history.acknowledged, history.acknowledged_count, acknowledged);
+  record(history.first_attempt, history.first_attempt_count, first_attempt);
+  history.next = (history.next + 1) % COMMAND_HISTORY;
 }
 
 void LivingColors1ClientComponent::check_remote_command(uint64_t address, const uint8_t *payload) {
@@ -385,6 +409,8 @@ void LivingColors1ClientComponent::check_acknowledgement(uint64_t address, Comma
   if (address != swap_address(sent_address) || sequence_number != data[11])
     return;
   ESP_LOGD(TAG, "Acknowledged after %u sends", this->send_repeat_counter_);
+  if (!unpairing)
+    this->record_command_(true, this->send_repeat_counter_ == 1);
   this->next_packet_();
 }
 
