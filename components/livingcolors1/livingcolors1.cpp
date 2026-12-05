@@ -339,6 +339,7 @@ void LivingColors1ClientComponent::next_packet_() {
   this->send_repeat_counter_ = 0;
 }
 
+#ifdef USE_LIVINGCOLORS1_COMMAND_HISTORY
 void LivingColors1ClientComponent::record_command_(bool acknowledged, bool first_attempt) {
   auto &history = this->history_;
   uint8_t index = history.next / 8;
@@ -361,6 +362,7 @@ void LivingColors1ClientComponent::record_command_(bool acknowledged, bool first
   record(history.first_attempt, history.first_attempt_count, first_attempt);
   history.next = (history.next + 1) % COMMAND_HISTORY;
 }
+#endif
 
 void LivingColors1ClientComponent::check_remote_command(uint64_t address, const uint8_t *payload) {
   if (!this->has_address_)

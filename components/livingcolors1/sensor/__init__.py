@@ -132,6 +132,8 @@ async def to_code(config):
         cg.add(light_state.set_lqi_sensor(await sensor.new_sensor(lqi_config)))
     for key in (CONF_COMMAND_SUCCESS, CONF_FIRST_ATTEMPT_SUCCESS):
         if sensor_config := config.get(key):
+            # The lights only keep a command history with one of these sensors
+            cg.add_define("USE_LIVINGCOLORS1_COMMAND_HISTORY")
             var = await sensor.new_sensor(sensor_config)
             await cg.register_component(var, sensor_config)
             cg.add(var.set_light_state(light_state))

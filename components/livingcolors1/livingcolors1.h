@@ -102,10 +102,12 @@ class LivingColors1ClientComponent : public Component {
     this->has_address_ = true;
   }
   bool has_address() const { return this->has_address_; }
+#ifdef USE_LIVINGCOLORS1_COMMAND_HISTORY
   /// Percentage of the last COMMAND_HISTORY commands that were acknowledged, NAN without commands
   float get_command_success() const { return this->history_percentage_(this->history_.acknowledged_count); }
   /// Percentage of the last COMMAND_HISTORY commands acknowledged on the first attempt, NAN without commands
   float get_first_attempt_success() const { return this->history_percentage_(this->history_.first_attempt_count); }
+#endif
   /// Whether this device can store a paired or learned address
   virtual bool can_store_address() const { return false; }
   /// Store a paired address; false when this device doesn't take one
@@ -137,8 +139,9 @@ class LivingColors1ClientComponent : public Component {
   uint8_t repeat_payload_[5]{};
   uint32_t repeat_heard_ = 0;
   bool repeat_pending_ = false;
+#ifdef USE_LIVINGCOLORS1_COMMAND_HISTORY
   // Ring buffer of finished commands that expect an acknowledgement, a bit each for acknowledged and for
-  // acknowledged on the first attempt
+  // acknowledged on the first attempt; only with a command success sensor
   struct {
     uint8_t acknowledged[(COMMAND_HISTORY + 7) / 8]{};
     uint8_t first_attempt[(COMMAND_HISTORY + 7) / 8]{};
@@ -147,6 +150,7 @@ class LivingColors1ClientComponent : public Component {
     uint8_t acknowledged_count = 0;
     uint8_t first_attempt_count = 0;
   } history_;
+#endif
   // Packets being repeated, the first one is sent; kept as members as the repeats are sent from loop()
   struct SendPacket {
     uint8_t data[32];
@@ -159,10 +163,14 @@ class LivingColors1ClientComponent : public Component {
   void send_(uint64_t address, const uint8_t *data, uint8_t length, bool append = false);
   void send_();
   void next_packet_();
+#ifdef USE_LIVINGCOLORS1_COMMAND_HISTORY
   void record_command_(bool acknowledged, bool first_attempt);
   float history_percentage_(uint8_t count) const {
     return this->history_.length == 0 ? NAN : 100.0f * count / this->history_.length;
   }
+#else
+  void record_command_(bool acknowledged, bool first_attempt) {}
+#endif
   uint64_t swapped_address_() { return swap_address(this->address_); }
   uint64_t special_address_() { return 0xFFFFFFFF00000000 | (0x00000000FFFFFFFF & this->address_); }
   bool is_address_(uint64_t address) { return address == this->address_; }

@@ -8,6 +8,7 @@ namespace livingcolors1 {
 
 static const char *const TAG = "livingcolors1.sensor";
 
+#ifdef USE_LIVINGCOLORS1_COMMAND_HISTORY
 void LivingColors1CommandSensor::setup() {
   // Hidden with its light while that has no address; the light loads its address before this runs
   if (!this->light_->has_address())
@@ -28,6 +29,7 @@ void LivingColors1CommandSensor::update() {
   if (!std::isnan(percentage))
     this->publish_state(percentage);
 }
+#endif
 
 }  // namespace livingcolors1
 }  // namespace esphome
