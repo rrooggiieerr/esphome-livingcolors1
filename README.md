@@ -207,8 +207,8 @@ The second package adds learning and pairing with the boot button defined above 
 
 ```
 packages:
-  livingcolors1: github://rrooggiieerr/esphome-livingcolors1/livingcolors1.yaml@master
-  livingcolors1_learning: github://rrooggiieerr/esphome-livingcolors1/livingcolors1-learning.yaml@master
+  livingcolors1: github://rrooggiieerr/esphome-livingcolors1/livingcolors1.yaml@main
+  livingcolors1_learning: github://rrooggiieerr/esphome-livingcolors1/livingcolors1-learning.yaml@main
 ```
 
 ## Adding LivingColors LED lights
